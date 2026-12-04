@@ -1,4 +1,6 @@
 import type { Document } from '../editor/session.js';
+import type { Lineage } from '../editor/lineage.js';
+import { readLineage, revisionId } from '../editor/lineage.js';
 import type { Section } from '../model/section.js';
 import { artwork, projection, width } from '../scene/profile.js';
 import { topologyIssue } from '../topology/contacts.js';
@@ -48,5 +50,9 @@ export function readSnapshot(source: string): Document {
   }
   const issue = topologyIssue(value.section);
   if (issue) throw new Error(issue);
-  return { section: value.section, exaggeration: Number(value.exaggeration) };
+  const base = { section: value.section, exaggeration: Number(value.exaggeration) };
+  if (value.lineage === undefined) return base;
+  const lineage: Lineage = readLineage(value.lineage);
+  if (lineage.revision !== revisionId(base)) throw new Error('快照内容与脉络版本哈希不符，文件可能被改动。');
+  return { ...base, lineage };
 }

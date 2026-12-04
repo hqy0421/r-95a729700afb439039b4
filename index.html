@@ -71,6 +71,16 @@
         <button id="publish-svg" type="button">发布 SVG</button>
         <button id="publish-data" type="button">下载快照</button>
       </div>
+      <label class="stack" for="lineage-mode">脉络方式
+        <select id="lineage-mode">
+          <option value="continue">沿当前稿续接（同一分支）</option>
+          <option value="fork">从共同起点分叉新分支</option>
+          <option value="independent">独立起稿（不接任何父稿）</option>
+        </select>
+      </label>
+      <label class="stack" for="branch-label">新分支编号（仅“分叉”时填写，8–64 位字母数字）
+        <input type="text" id="branch-label" maxlength="64" placeholder="留空则自动生成">
+      </label>
       <label class="stack" for="replay">回放 JSON 快照
         <input type="file" id="replay" accept=".json,application/json">
       </label>

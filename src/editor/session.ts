@@ -1,5 +1,6 @@
 import { controlPoint, faultIndex } from '../model/section.js';
 import type { Control, Point, Section } from '../model/section.js';
+import type { Lineage } from './lineage.js';
 import { topologyIssue } from '../topology/contacts.js';
 
 export type Draft = { section: Section; issue?: string; snapped?: boolean };
@@ -39,7 +40,7 @@ export function proposeThrow(section: Section, value: number): Draft {
   return issue ? { section, issue } : { section: next };
 }
 
-export type Document = { section: Section; exaggeration: number };
+export type Document = { section: Section; exaggeration: number; lineage?: Lineage };
 
 export class Session {
   #past: Document[] = [];

@@ -1,6 +1,8 @@
 import { newAnalysis } from './analysis.js';
 import { propose, proposeThrow, Session } from '../editor/session.js';
 import type { Draft } from '../editor/session.js';
+import { continueLineage, revisionId } from '../editor/lineage.js';
+import { localRegistry, registerSnapshot, recalledBranch, rememberBranch } from './lineage-store.js';
 import { controlPoint, controls, syntheticSection } from '../model/section.js';
 import type { Control, Point, Side } from '../model/section.js';
 import { readSnapshot, writeSnapshot, writeSvg } from '../release/package.js';
@@ -221,8 +223,54 @@ function download(body: string, name: string, type: string): void {
 
 element('#publish-svg').addEventListener('click', () =>
   download(writeSvg(session.current), 'stratasketch.svg', 'image/svg+xml'));
-element('#publish-data').addEventListener('click', () =>
-  download(writeSnapshot(session.current), 'stratasketch.json', 'application/json'));
+
+const branchField = element<HTMLInputElement>('#branch-label');
+const lineageMode = element<HTMLSelectElement>('#lineage-mode');
+branchField.value = recalledBranch();
+
+function publishSnapshot(): { snapshot: string; lineage: ReturnType<typeof continueLineage>; repeated: boolean } {
+  const mode = lineageMode.value;
+  const branchLabel = branchField.value.trim();
+  if (branchLabel && !/^[a-zA-Z0-9_-]{8,64}$/.test(branchLabel)) {
+    throw new Error('分支编号须为 8–64 位字母、数字、下划线或连字符。');
+  }
+  if (mode === 'fork' && !session.current.lineage) {
+    throw new Error('当前稿没有可接续的脉络，无法分叉；请改用独立起稿。');
+  }
+  const unchanged = session.current.lineage?.revision === revisionId(session.current);
+  let options: Parameters<typeof continueLineage>[1];
+  if (mode === 'independent') {
+    options = { independent: true, ...(branchLabel ? { branch: branchLabel } : {}) };
+  } else if (mode === 'fork') {
+    // 留空时自动生成一个分支 UUID，确保确实分叉而不是退回同分支续接。
+    options = { branch: branchLabel || crypto.randomUUID() };
+  } else {
+    options = {};
+  }
+  const lineage = continueLineage(session.current, options);
+  const document = { ...session.current, lineage };
+  session.commit(document);
+  if (branchLabel) rememberBranch(branchLabel);
+  const snapshot = writeSnapshot(document);
+  try {
+    registerSnapshot(localRegistry(), snapshot);
+    window.dispatchEvent(new CustomEvent('stratasketch:publish', { detail: { snapshot } }));
+  } catch (error) {
+    announce('快照已下载，但未登记进本机稿系：' + (error instanceof Error ? error.message : String(error)));
+  }
+  return { snapshot, lineage, repeated: unchanged === true && mode === 'continue' };
+}
+
+element('#publish-data').addEventListener('click', () => {
+  try {
+    const { snapshot, repeated } = publishSnapshot();
+    download(snapshot, 'stratasketch.json', 'application/json');
+    announce(repeated ? '内容未变化，重复发布只保留同一份版本。' : '快照已发布并按内容哈希登记稿系脉络。');
+    render();
+  } catch (error) {
+    announce(error instanceof Error ? error.message : String(error));
+  }
+});
 
 file.addEventListener('change', async () => {
   const source = file.files?.[0];

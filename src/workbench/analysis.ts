@@ -7,6 +7,7 @@ import { metricsView, stationView, warningsView } from './inspection.js';
 import type { SectionSource } from './inspection.js';
 import { measureView } from './measure-view.js';
 import { copiesView } from './library.js';
+import { lineageView } from './lineage.js';
 import { contactMatrixView } from './contact-matrix.js';
 import { horizonChartView } from './horizon-chart.js';
 import { intervalReportView } from './interval-report.js';
@@ -39,6 +40,7 @@ export function newAnalysis(root: HTMLElement, get: SectionSource, locate: Locat
     ['样例剖面', () => samplesView(openDocument)],
     ['说明页', () => paperView(getDocument)],
     ['本机收藏', () => copiesView(getDocument, openDocument)],
+    ['稿系脉络', () => lineageView(openDocument)],
     ['区段统计', () => intervalReportView(get)],
     ['层界取样', () => traverseView(get, locate)],
     ['接触矩阵', () => contactMatrixView(get)],
